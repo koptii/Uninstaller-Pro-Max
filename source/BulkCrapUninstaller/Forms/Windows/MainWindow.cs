@@ -159,7 +159,7 @@ namespace BulkCrapUninstaller.Forms
             {
                 isProbablyARM64 = true;
             }
-            MainTitleBarText = Text.Append(" v", Program.AssemblyVersion.ToString(Program.AssemblyVersion.Build != 0 ? 3 : 2))
+            MainTitleBarText = "Uninstaller Pro Max".Append(" v", Program.AssemblyVersion.ToString(Program.AssemblyVersion.Build != 0 ? 3 : 2))
                 .AppendIf(!Program.IsInstalled, " ", Localisable.StrIsPortable)
                 .AppendIf(ProcessTools.Is64BitProcess, " ", Localisable.Str64Bit)
                 .AppendIf(isProbablyARM64, " ", "ARM")

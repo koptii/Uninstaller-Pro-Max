@@ -3,7 +3,7 @@
 		<OutputType>WinExe</OutputType>
 		<AssemblyName>BCUninstaller</AssemblyName>
 		
-		<Product>Bulk Crap Uninstaller</Product>
+		<Product>Uninstaller Pro Max</Product>
 		<AssemblyTitle>Remove large amounts of unwanted applications quickly</AssemblyTitle>
 
 		<ApplicationIcon>Resources\logo.ico</ApplicationIcon>

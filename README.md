@@ -1,82 +1,65 @@
-[![Donate](https://img.shields.io/badge/donate-paypal-brightgreen.svg)](http://klocmansoftware.weebly.com/donate.html)
-[![GitHub release](https://img.shields.io/github/release/klocman/Bulk-Crap-Uninstaller.svg)](https://github.com/Klocman/Bulk-Crap-Uninstaller/releases)
-[![license](https://img.shields.io/github/license/klocman/Bulk-Crap-Uninstaller.svg)](https://github.com/Klocman/Bulk-Crap-Uninstaller/blob/master/Licence.txt)
+<img src="source/BulkCrapUninstaller/Resources/3.png" width="64" height="64" alt="Uninstaller Pro Max app icon">
 
-### [:warning: Looking for maintainers :warning:](https://github.com/Klocman/Bulk-Crap-Uninstaller/discussions/289)
+# Uninstaller Pro Max
 
-# Bulk Crap Uninstaller
-Bulk Crap Uninstaller (or BCUninstaller) is a free (as in speech) program uninstaller. It excels at removing large amounts of applications with minimal user input. It can clean up leftovers, detect orphaned applications, run uninstallers according to premade lists, and much more! Even though BCU was made with IT pros in mind, it can be used by anyone with a basic understanding of how applications are installed/uninstalled in Windows.
+Remove several Windows apps in one go, check what they leave behind, and review files and registry entries before deleting them.
 
-BCU is fully compatible with Windows Store Apps, Steam, Windows Features and has special support for many uninstalling systems (NSIS, InnoSetup, Msiexec, and many other). Check below for a full list of functions.
+**[Windows builds](https://github.com/koptii/Uninstaller-Pro-Max/actions/workflows/ci.yaml?query=branch%3Amaster)** · [Getting started](#getting-started) · [Preview a batch](#preview-a-batch)
 
-Bulk Crap Uninstaller is licensed under Apache 2.0 open source license, and can be used in both private and commercial settings for free and with no obligations, as long as no conditions of the license are broken.
+Requires **Windows 10 or 11** and the [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/8.0).
 
-[Visit the official homepage](https://www.bcuninstaller.com/) to see the full list of quirks and features!
+## What should I try first?
 
-[Read the online documentation](https://htmlpreview.github.io/?https://github.com/Klocman/Bulk-Crap-Uninstaller/blob/master/doc/BCU_manual.html) if you have any questions or issues (the help file included with all releases). If you didn't find an answer to your question, feel free to [open a new issue](https://github.com/Klocman/Bulk-Crap-Uninstaller/issues/new).
+| I want to… | Where to start |
+| --- | --- |
+| Free up disk space | Sort by estimated size. Check the publisher and install folder before you choose a large app. |
+| Remove several apps | Select them together, choose **Uninstall** and review the list before confirming. |
+| Check for leftovers | After removal, review the scan results. Leave shared files and unfamiliar registry entries alone. |
+| Reuse a saved list | [Preview the matches](#preview-a-batch) in PowerShell before running the batch. |
 
-## Preview a batch uninstall
+## Getting started
 
-Build this fork on Windows and run the following command from the folder containing BCU-console.exe.
+1. Sign in to GitHub and open [Windows builds](https://github.com/koptii/Uninstaller-Pro-Max/actions/workflows/ci.yaml?query=branch%3Amaster). Choose a successful run on `master`.
+2. Under **Artifacts**, download the ZIP beginning with `Uninstaller-Pro-Max_`. Choose **Extract All** and keep the extracted files together.
+3. Open **BCUninstaller.exe** and wait for the app list to load. Back up important data before removing software.
+
+The [source ZIP](https://github.com/koptii/Uninstaller-Pro-Max/archive/refs/heads/master.zip) is for building the app yourself.
+
+## Preview a batch
+
+Open PowerShell in the extracted folder. Replace the sample path with your saved uninstall list.
 
 ```powershell
 .\BCU-console.exe uninstall ".\Office tools.bcul" --dry-run --max=3
 ```
 
-Check the publisher, version and install path for every match. The preview skips the uninstall task entirely. Add `/J` to preview possible leftovers while the apps are still installed. Results can change after removal.
+Check the version, publisher and install path for each match. The preview skips the uninstall task. Add `/J` to see possible leftovers. Results can change after removal.
 
-To proceed with interactive confirmation, remove `--dry-run` and keep `--max=3`. The console checks the list again. Four or more matches stop the entire batch with exit code 87, even in unattended mode. The limit controls the count only and does not guarantee the same apps will match.
+To continue with interactive confirmation, remove `--dry-run` and keep `--max=3`. The console checks the list again. Four or more matches stop the entire batch, even in unattended mode. The limit checks the count only, so review the names again.
 
-Unknown uninstall switches, repeated limits and invalid cleanup levels also return 87. If any uninstall fails or is skipped, the console returns 2 and skips cleanup for the whole batch. Earlier removals are not rolled back.
+<details>
+<summary>Console safeguards and exit codes</summary>
 
-## Download
-You can get the latest version from the releases page. Alternatively you can download it from one of these hosts:
-- [Download from dAppCDN](https://dappcdn.com/download/utilities/bulk-crap-uninstaller)
-- [Download from SourceForge](https://sourceforge.net/projects/bulk-crap-uninstaller/)
-- [Download from FossHub](https://www.fosshub.com/Bulk-Crap-Uninstaller.html)
+- **1** — A preview found no matches or a command was invalid.
+- **2** — An uninstall failed or was skipped. The console skips cleanup for the entire batch. Earlier removals remain in effect.
+- **87** — The batch exceeded the limit or the syntax was invalid. Check for misspelled switches, repeated limits or numeric cleanup levels.
+- **1223** — You cancelled the operation.
 
-#### What are the different variants?
-- Setup - Installs BCU as a normal application. If your system is missing the required .NET runtime, it is automatically installed as well.
-- Portable - Self-contained version that does not require the .NET runtime to run. It includes a runtime which is why the file size is so large.
-- net - Stand-alone portable version that requires the .NET runtime to be installed. Much smaller file size than the full Portable version.
+Run `.\BCU-console.exe help` for all options. The [upstream manual](doc/BCU_manual.html) covers the desktop tools.
 
-#### Nightly builds
-If you want to get the latest features and fixes as soon as they are available, you can download a nightly build from the [actions page](https://github.com/Klocman/Bulk-Crap-Uninstaller/actions/workflows/ci.yaml).
+</details>
 
-## System requirements
-#### BCUninstaller v6
-- Earliest supported OS: Windows 10 (may work on Windows 7)
-- Requirements: .NET 8 desktop runtime (not needed for portable)
+<details>
+<summary>Build and test on Windows</summary>
 
-To get this version download the latest release from the links below.
+Open [BulkCrapUninstaller.sln](source/BulkCrapUninstaller.sln) in Visual Studio 2022 with the .NET desktop and C++ desktop workloads. Restore packages and build **Release / Any CPU**. The Windows build uses COM interop and requires Visual Studio MSBuild.
 
-_*Note: Since none of the supported systems have x86 versions, v6 releases no longer include an x86 build. If you need one you can still compile it yourself, or you can use the AnyCPU build instead._
+Use Test Explorer to run [the tests](source/BulkCrapUninstallerTests), including the [console option checks](source/BulkCrapUninstallerTests/UninstallOptionsTests.cs). The [Windows workflow](.github/workflows/ci.yaml) contains the build and test commands.
 
-#### BCUninstaller v5
-- Earliest supported OS: Windows 7 SP1 with all Platform Updates (KB2670838, KB2533623, etc.)
-- Requirements: .NET 6 desktop runtime (not needed for portable)
+</details>
 
-If you get a DLL error on startup then try running Windows Update. If you get a framework error, install .NET6 either manually or through Windows Update.
+## Credits and license
 
-To get this version download the [latest available 5.x release](https://github.com/Klocman/Bulk-Crap-Uninstaller/releases/tag/v5.9).
+Uninstaller Pro Max builds on [Bulk Crap Uninstaller by Klocman and contributors](https://github.com/Klocman/Bulk-Crap-Uninstaller). This fork adds batch limits, stricter console options, detailed previews and cleanup safeguards. It keeps the original executable names for compatibility.
 
-_*Note: The Portable version does not require the .NET6 runtime to be installed, since it is included (that's why the portable version is so large)._
-
-#### BCUninstaller v1 - v4
-- Earliest supported OS: Windows XP (XP support may be dodgy in later releases)
-- Requirements: .Net Framework 4.5 (some versions can run on .Net Framework 3.5 with reduced functionality)
-
-Make sure you have .Net Framework 4.5 installed with all available updates for your system (it is not installed on XP by default).
-
-To get this version compile the [legacy 4.x branch](https://github.com/Klocman/Bulk-Crap-Uninstaller/tree/legacy-4.x) or download the [latest available 4.x release](https://github.com/Klocman/Bulk-Crap-Uninstaller/releases/tag/v4.16).
-
-## How can I help?
-Please check the [contribution](CONTRIBUTING.md) notes!
-
-## Compiling
-Development is done on Visual Studio 2022. The solution should just load and build without doing anything extra, provided necessary VS features are installed.
-The installer is compiled with InnoSetup v6.4. To make a release you have to first run the `publish.bat` script.
-
-## Screenshots
-![preview](../gh-pages/assets/1.png)
-![preview](../gh-pages/assets/4.png)
+[Apache 2.0 license](Licence.txt) · [Notices](NOTICE) · [Privacy policy](PrivacyPolicy.txt)
