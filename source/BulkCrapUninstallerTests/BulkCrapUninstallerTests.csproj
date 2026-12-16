@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
 	<ProjectReference Include="..\BulkCrapUninstaller\BulkCrapUninstaller.csproj" />
+    <Compile Include="..\BCU-console\UninstallOptions.cs" Link="UninstallOptions.cs" />
 	<ProjectReference Include="..\UninstallTools\UninstallTools.csproj" />
   </ItemGroup>
   <ItemGroup>

@@ -16,7 +16,6 @@ using System.Threading;
 using UninstallTools;
 using UninstallTools.Factory;
 using UninstallTools.Junk;
-using UninstallTools.Junk.Confidence;
 using UninstallTools.Junk.Containers;
 using UninstallTools.Lists;
 using UninstallTools.Uninstaller;
@@ -29,7 +28,7 @@ namespace BCU_console
         {
             Console.WriteLine(@"BCU-console [help | /?] - Show help (this screen)
 
-BCU-console uninstall [drive:][path]filename [/Q] [/U] [/V] [/N] [/J=<Level>] - Uninstall applications.
+BCU-console uninstall [drive:][path]filename [/Q] [/U] [/V] [/N] [/J=<Level>] [--max=<Count>] - Uninstall applications.
  [drive:][path]	– Specifies drive and directory of the uninstall list.
  filename       – Specifies filename of the .bcul uninstall list that contains information about
                   what applications to uninstall.
@@ -51,7 +50,8 @@ Switches:
                   EXTREME CAUTION WHEN CHOOSING ANY LEVEL BELOW VeryGood. THERE ARE NO WARRANTIES.
                   Valid levels are: VeryGood, Good, Questionable, Bad, Unknown
  /V             - Verbose logging mode (show more information about what is currently happening).
- /N             - Dry run (preview) mode. Runs the uninstall task in simulation mode to show which
+ --max=<Count>  - Stop if more than Count applications match. Count must be positive.
+ /N             - Dry run (preview) mode. Lists which
                   applications would be uninstalled and, when combined with /J, which junk items
                   would be removed, without uninstalling or deleting anything. ""--dry-run"" is
                   also accepted.
@@ -63,6 +63,9 @@ Switches:
 Return codes:
  0	- The operation completed successfully.
  1	- Invalid arguments, or a dry run matched no applications.
+ 2  - Uninstall incomplete. Cleanup skipped.
+ 13 - Unexpected error.
+ 87 - Invalid command syntax or target limit exceeded.
  1223	- The operation was canceled by the user.");
         }
 
@@ -261,42 +264,31 @@ Return codes:
                     $"Invalid or damaged uninstall list file - \"{args[0]}\"\nError: {ex.Message}\n");
             }
 
-            var isVerbose = args.Any(x => x.Equals("/V", StringComparison.OrdinalIgnoreCase));
-            var isQuiet = args.Any(x => x.Equals("/Q", StringComparison.OrdinalIgnoreCase));
-            var isUnattended = args.Any(x => x.Equals("/U", StringComparison.OrdinalIgnoreCase));
-            var isDryRun = args.Any(x => x.Equals("/N", StringComparison.OrdinalIgnoreCase) ||
-                                         x.Equals("--dry-run", StringComparison.OrdinalIgnoreCase));
-
-            int junkArgumentIndex = Array.FindIndex(args, a => a.Equals("/J", StringComparison.OrdinalIgnoreCase));
-            string junkArg = args.Where(a => a.Equals("/J", StringComparison.OrdinalIgnoreCase) || a.StartsWith("/J=", StringComparison.OrdinalIgnoreCase)).FirstOrDefault() ?? string.Empty;
-            ConfidenceLevel? junkConfidenceLevel = null;
-            if(junkArg.IsNotEmpty()) {
-                string[] junkSplit = junkArg.Split('=', 2);
-                junkConfidenceLevel = ConfidenceLevel.VeryGood;
-                if (junkSplit.Length == 2) {
-                    if (!Enum.TryParse(junkSplit[1], out ConfidenceLevel parsedJunkConfidenceLevel)) {
-                        Console.WriteLine($"An invalid junk confidence level was passed: {junkSplit[1]}");
-                        ShowHelp();
-                        return 1;
-                    }
-                    junkConfidenceLevel = parsedJunkConfidenceLevel;
-                }
+            UninstallOptions options;
+            try
+            {
+                options = UninstallOptions.Parse(args.Skip(1));
             }
-            if (isUnattended && !isDryRun)
-                Console.WriteLine(@"WARNING: Running in unattended mode. To abort press Ctrl+C or close the window.");
+            catch (ArgumentException ex)
+            {
+                return ShowInvalidSyntaxError(ex.Message);
+            }
 
-            return RunUninstall(list, isQuiet, isUnattended, isVerbose, isDryRun, junkConfidenceLevel);
+            return RunUninstall(list, options);
         }
 
-        private static int RunUninstall(UninstallList list, bool isQuiet, bool isUnattended, bool isVerbose, bool isDryRun, ConfidenceLevel? junkConfidenceLevel = null)
+        private static int RunUninstall(UninstallList list, UninstallOptions options)
         {
+            var isDryRun = options.DryRun;
+            var isUnattended = options.Unattended;
+            var junkConfidenceLevel = options.Cleanup;
             if (isDryRun)
-                Console.WriteLine(@"DRY RUN: Nothing will be uninstalled and no files or registry entries will be deleted.");
+                Console.WriteLine("DRY RUN: No uninstallers will run and no junk will be deleted.");
+            else if (isUnattended)
+                Console.WriteLine("WARNING: Running in unattended mode. Press Ctrl+C to abort.");
 
-            Console.WriteLine(@"Starting bulk uninstall...");
-            var apps = QueryApps(isQuiet, isUnattended, isVerbose);
-
-            apps = apps.Where(a => list.TestEntry(a) == true).OrderBy(x => x.DisplayName).ToList();
+            var inventory = QueryApps(options.Quiet, isUnattended, options.Verbose);
+            var apps = inventory.Where(a => list.TestEntry(a) == true).OrderBy(x => x.DisplayName).ToList();
 
             if (apps.Count == 0)
             {
@@ -304,8 +296,18 @@ Return codes:
                 return isDryRun ? 1 : 0;
             }
 
-            Console.WriteLine(@"{0} application(s) were matched by the list: {1}", apps.Count,
-                          string.Join("; ", apps.Select(x => x.DisplayName)));
+            Console.WriteLine($"{apps.Count} matching application(s):");
+            foreach (var app in apps)
+            {
+                Console.WriteLine($"  {app.DisplayName} | {app.DisplayVersion} | {app.Publisher}");
+                Console.WriteLine($"    {app.InstallLocation} | Estimated size: {app.EstimatedSize} | Quiet available: {app.QuietUninstallPossible} | Protected: {app.IsProtected}");
+            }
+
+            if (apps.Count > options.Maximum)
+            {
+                Console.WriteLine($"Stopped: {apps.Count} matches exceed --max={options.Maximum}. No changes made.");
+                return 87;
+            }
 
             if (!isDryRun)
                 Console.WriteLine(@"These applications will now be uninstalled PERMANENTLY.");
@@ -317,45 +319,17 @@ Return codes:
                     return CancelledByUser();
             }
 
-            Console.WriteLine(@"Setting-up for the uninstall task...");
-            var targets = apps.Select(a => new BulkUninstallEntry(a, a.QuietUninstallPossible, UninstallStatus.Waiting))
-                .ToList();
-            var task = UninstallManager.CreateBulkUninstallTask(targets,
-                new BulkUninstallConfiguration(false, isQuiet, isDryRun, true, true));
-            var isDone = false;
-            task.OnStatusChanged += (sender, args) =>
+            if (!isDryRun && !ExecuteUninstall(apps, options.Quiet))
             {
-                ClearCurrentConsoleLine();
-
-                var running = task.AllUninstallersList.Count(x => x.IsRunning);
-                var waiting = task.AllUninstallersList.Count(x => x.CurrentStatus == UninstallStatus.Waiting);
-                var finished = task.AllUninstallersList.Count(x => x.Finished);
-                var errors = task.AllUninstallersList.Count(x => x.CurrentStatus == UninstallStatus.Failed ||
-                    x.CurrentStatus == UninstallStatus.Invalid);
-                Console.Write("Running: {0}, Waiting: {1}, Finished: {2}, Failed: {3}",
-                    running, waiting, finished, errors);
-
-                if (task.Finished)
-                {
-                    isDone = true;
-                    Console.WriteLine();
-                    Console.WriteLine(@"Uninstall task Finished.");
-
-                    foreach (var error in task.AllUninstallersList.Where(x =>
-                        x.CurrentStatus != UninstallStatus.Completed && x.CurrentError != null))
-                        Console.WriteLine($@"Error: {error.UninstallerEntry.DisplayName} - {error.CurrentError.Message}");
-                }
-            };
-            task.Start();
-
-            while (!isDone)
-                Thread.Sleep(250);
+                Console.WriteLine("Uninstall incomplete. Skipping cleanup for the entire batch.");
+                return 2;
+            }
 
             if (junkConfidenceLevel is not null) {
                 Console.WriteLine($"Starting junk cleanup with a minimum confidence level of {junkConfidenceLevel}");
                 if (isDryRun)
                     Console.WriteLine(@"Note: The applications are still installed, so results may differ from the actual cleanup performed after they are uninstalled.");
-                List<IJunkResult> remainingJunk = JunkManager.FindJunk(apps, apps, _ => { })
+                List<IJunkResult> remainingJunk = JunkManager.FindJunk(apps, inventory, _ => { })
                     .Where(j => j.Confidence.GetConfidence() >= junkConfidenceLevel)
                     .ToList();
 
@@ -388,6 +362,44 @@ Return codes:
             if (isDryRun)
                 Console.WriteLine(@"Dry run finished. No changes were made.");
             return 0;
+        }
+
+        private static bool ExecuteUninstall(IEnumerable<ApplicationUninstallerEntry> apps, bool isQuiet)
+        {
+            Console.WriteLine(@"Setting-up for the uninstall task...");
+            var targets = apps.Select(a => new BulkUninstallEntry(a, a.QuietUninstallPossible, UninstallStatus.Waiting))
+                .ToList();
+            using var task = UninstallManager.CreateBulkUninstallTask(targets,
+                new BulkUninstallConfiguration(false, isQuiet, false, true, true));
+            using var done = new ManualResetEventSlim();
+            task.OnStatusChanged += (sender, args) =>
+            {
+                ClearCurrentConsoleLine();
+
+                var running = task.AllUninstallersList.Count(x => x.IsRunning);
+                var waiting = task.AllUninstallersList.Count(x => x.CurrentStatus == UninstallStatus.Waiting);
+                var finished = task.AllUninstallersList.Count(x => x.Finished);
+                var errors = task.AllUninstallersList.Count(x => x.CurrentStatus == UninstallStatus.Failed ||
+                    x.CurrentStatus == UninstallStatus.Invalid);
+                Console.Write("Running: {0}, Waiting: {1}, Finished: {2}, Failed: {3}",
+                    running, waiting, finished, errors);
+
+                if (task.Finished)
+                {
+
+                    Console.WriteLine();
+                    Console.WriteLine(@"Uninstall task Finished.");
+
+                    foreach (var error in task.AllUninstallersList.Where(x =>
+                        x.CurrentStatus != UninstallStatus.Completed && x.CurrentError != null))
+                        Console.WriteLine($@"Error: {error.UninstallerEntry.DisplayName} - {error.CurrentError.Message}");
+                    done.Set();
+                }
+            };
+            task.Start();
+
+            done.Wait();
+            return task.AllUninstallersList.All(x => x.CurrentStatus == UninstallStatus.Completed);
         }
 
         public static void ClearCurrentConsoleLine()

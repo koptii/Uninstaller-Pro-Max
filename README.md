@@ -15,6 +15,20 @@ Bulk Crap Uninstaller is licensed under Apache 2.0 open source license, and can 
 
 [Read the online documentation](https://htmlpreview.github.io/?https://github.com/Klocman/Bulk-Crap-Uninstaller/blob/master/doc/BCU_manual.html) if you have any questions or issues (the help file included with all releases). If you didn't find an answer to your question, feel free to [open a new issue](https://github.com/Klocman/Bulk-Crap-Uninstaller/issues/new).
 
+## Preview a batch uninstall
+
+Build this fork on Windows and run the following command from the folder containing BCU-console.exe.
+
+```powershell
+.\BCU-console.exe uninstall ".\Office tools.bcul" --dry-run --max=3
+```
+
+Check the publisher, version and install path for every match. The preview skips the uninstall task entirely. Add `/J` to preview possible leftovers while the apps are still installed. Results can change after removal.
+
+To proceed with interactive confirmation, remove `--dry-run` and keep `--max=3`. The console checks the list again. Four or more matches stop the entire batch with exit code 87, even in unattended mode. The limit controls the count only and does not guarantee the same apps will match.
+
+Unknown uninstall switches, repeated limits and invalid cleanup levels also return 87. If any uninstall fails or is skipped, the console returns 2 and skips cleanup for the whole batch. Earlier removals are not rolled back.
+
 ## Download
 You can get the latest version from the releases page. Alternatively you can download it from one of these hosts:
 - [Download from dAppCDN](https://dappcdn.com/download/utilities/bulk-crap-uninstaller)
