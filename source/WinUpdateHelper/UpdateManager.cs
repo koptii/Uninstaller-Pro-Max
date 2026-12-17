@@ -9,7 +9,6 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Klocman;
-using WUApiLib;
 
 namespace WinUpdateHelper
 {
@@ -18,11 +17,11 @@ namespace WinUpdateHelper
         public static void UninstallUpdate(string updateId)
         {
             Console.WriteLine("Scanning updates...");
-            var wuaSession = new UpdateSessionClass();
+            dynamic wuaSession = Activator.CreateInstance(Type.GetTypeFromProgID("Microsoft.Update.Session", true));
             var wuaSearcher = wuaSession.CreateUpdateSearcher();
             var wuaSearch =
                 wuaSearcher.Search($"Type='Software' and IsInstalled=1 and UpdateID='{updateId}' and IsPresent=1");
-            var updates = wuaSearch.Updates.OfType<IUpdate>().ToList();
+            var updates = ((System.Collections.IEnumerable)wuaSearch.Updates).Cast<dynamic>().ToList();
             if (!updates.Any())
                 throw new ArgumentException("Selected update was not found");
             var uninstallable = updates.Where(x => x.IsUninstallable).ToList();
@@ -30,7 +29,7 @@ namespace WinUpdateHelper
                 throw new ArgumentException("Selected update is not uninstallable");
 
             var wuaInstaller = wuaSession.CreateUpdateInstaller();
-            wuaInstaller.Updates = new UpdateCollectionClass();
+            wuaInstaller.Updates = Activator.CreateInstance(Type.GetTypeFromProgID("Microsoft.Update.UpdateColl", true));
             foreach (var update in uninstallable)
                 wuaInstaller.Updates.Add(update);
 
@@ -39,25 +38,25 @@ namespace WinUpdateHelper
             var result = wuaInstaller.Uninstall();
             WaitForInstallerBusy(wuaInstaller);
 
-            switch (result.ResultCode)
+            switch ((int)result.ResultCode)
             {
-                case OperationResultCode.orcNotStarted:
+                case 0:
                     throw new ArgumentException("Selected update is not uninstallable");
-                case OperationResultCode.orcInProgress:
+                case 1:
                     break;
-                case OperationResultCode.orcSucceeded:
+                case 2:
                     break;
-                case OperationResultCode.orcSucceededWithErrors:
+                case 3:
                     break;
-                case OperationResultCode.orcFailed:
+                case 4:
                     throw new COMException("Selected update is not uninstallable", result.HResult);
-                case OperationResultCode.orcAborted:
+                case 5:
                     throw new OperationCanceledException("Selected update is not uninstallable");
             }
             Console.WriteLine("Uninstall successful");
         }
 
-        private static void WaitForInstallerBusy(IUpdateInstaller wuaInstaller)
+        private static void WaitForInstallerBusy(dynamic wuaInstaller)
         {
             var count = 0;
             // Wait for some seconds
@@ -68,10 +67,10 @@ namespace WinUpdateHelper
 
         public static void WriteUpdateList()
         {
-            var wuaSession = new UpdateSessionClass();
+            dynamic wuaSession = Activator.CreateInstance(Type.GetTypeFromProgID("Microsoft.Update.Session", true));
             var wuaSearcher = wuaSession.CreateUpdateSearcher();
             var wuaSearch = wuaSearcher.Search("IsInstalled=1 and IsPresent=1 and Type='Software'");
-            var updates = wuaSearch.Updates.OfType<IUpdate>().ToList();
+            var updates = ((System.Collections.IEnumerable)wuaSearch.Updates).Cast<dynamic>().ToList();
             
             foreach (var update in updates)
             {

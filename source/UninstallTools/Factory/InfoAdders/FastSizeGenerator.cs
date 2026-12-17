@@ -10,21 +10,20 @@ using System.Text;
 using System.Threading.Tasks;
 using Klocman.Extensions;
 using Klocman.IO;
-using Scripting;
 using File = System.IO.File;
 
 namespace UninstallTools.Factory.InfoAdders
 {
     public class FastSizeGenerator : IMissingInfoAdder
     {
-        private static readonly FileSystemObjectClass _fileSystemObject;
+        private static readonly dynamic _fileSystemObject;
         private static bool _everythingAvailable;
 
         static FastSizeGenerator()
         {
             try
             {
-                _fileSystemObject = new FileSystemObjectClass();
+                _fileSystemObject = Activator.CreateInstance(Type.GetTypeFromProgID("Scripting.FileSystemObject", true));
             }
             catch (Exception ex)
             {

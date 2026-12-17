@@ -4,9 +4,11 @@
 
 Remove several Windows apps in one go, check what they leave behind, and review files and registry entries before deleting them.
 
-**[Windows builds](https://github.com/koptii/Uninstaller-Pro-Max/actions/workflows/ci.yaml?query=branch%3Amaster)** · [Getting started](#getting-started) · [Preview a batch](#preview-a-batch)
+**[Download Uninstaller Pro Max for Windows x64 (.exe)](https://raw.githubusercontent.com/koptii/Uninstaller-Pro-Max/downloads/Uninstaller-Pro-Max-x64.exe)** · [Getting started](#getting-started) · [SHA-256](https://github.com/koptii/Uninstaller-Pro-Max/blob/downloads/SHA256SUMS)
 
-Requires **Windows 10 or 11** and the [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/8.0).
+**Windows 10 or 11 x64** · Portable preview · .NET 8 Desktop Runtime included
+
+This unsigned preview was cross-compiled on Linux. Windows launch and removal still need testing. Try it in a test VM first.
 
 ## What should I try first?
 
@@ -19,15 +21,17 @@ Requires **Windows 10 or 11** and the [.NET 8 Desktop Runtime](https://dotnet.mi
 
 ## Getting started
 
-1. Sign in to GitHub and open [Windows builds](https://github.com/koptii/Uninstaller-Pro-Max/actions/workflows/ci.yaml?query=branch%3Amaster). Choose a successful run on `master`.
-2. Under **Artifacts**, download the ZIP beginning with `Uninstaller-Pro-Max_`. Choose **Extract All** and keep the extracted files together.
-3. Open **BCUninstaller.exe** and wait for the app list to load. Back up important data before removing software.
+1. Open **Uninstaller-Pro-Max-x64.exe** and choose a new folder for the portable app.
+2. Select **Open Uninstaller Pro Max** when extraction finishes. The app asks for administrator access.
+3. To open it again, run **BCUninstaller.exe** in that folder. Keep the files together and back up important data before removing software.
+
+[Portable build source and packaging script](https://github.com/koptii/Uninstaller-Pro-Max/tree/downloads) · [Preview notes](https://github.com/koptii/Uninstaller-Pro-Max/releases/tag/v6.3.0-preview.1)
 
 The [source ZIP](https://github.com/koptii/Uninstaller-Pro-Max/archive/refs/heads/master.zip) is for building the app yourself.
 
 ## Preview a batch
 
-Open PowerShell in the extracted folder. Replace the sample path with your saved uninstall list.
+Open PowerShell in the portable app folder. Replace the sample path with your saved uninstall list.
 
 ```powershell
 .\BCU-console.exe uninstall ".\Office tools.bcul" --dry-run --max=3
